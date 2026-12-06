@@ -1,0 +1,29 @@
+name: Vote
+
+on:
+  schedule:
+    - cron: "23 6 * * 1"   # every Monday 06:23 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: write   # to save voted.json so each quarter is voted only once
+
+jobs:
+  vote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Forecast and vote
+        env:
+          CONSENSUS_API_KEY: ${{ secrets.CONSENSUS_API_KEY }}
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        run: python agent.py vote
+      - name: Save which quarters were voted
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: Record votes cast
+          file_pattern: voted.json
